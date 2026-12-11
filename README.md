@@ -1,79 +1,139 @@
-# AccuKnox AI-Security-Assignment
+# AccuKnox AI Security Engineer Assignment
 
-Three small programs for practicing HTTP, SQLite, and data analysis. Each program has a command-line entry point and separates the core steps into functions so you can try rewriting one piece at a time.
+## Overview
 
-## Setup
+Assignment 1 contains three Python programs. The first fetches book data from Open Library and stores it in SQLite. The second reads student scores from a local API, calculates the average, and draws a bar chart. The third imports users from a CSV file into SQLite and skips duplicate emails.
 
-Open a terminal in this folder. The examples were checked with Python 3.12.
+## Technologies Used
+
+- **Python 3.12** for the scripts
+- **Requests** for HTTP calls and JSON responses
+- **SQLite and `sqlite3`** for storing and querying books and users
+- **FastAPI and Uvicorn** for the local scores API
+- **pandas and Matplotlib** for calculating the average and plotting scores
+- **Python’s `csv` and `re` modules** for reading and validating CSV rows
+
+
+The scripts create `books.db` and `users.db` in their respective task folders when they run.
+
+## Installation and Setup
+
+From the repository root on macOS or Linux, create a virtual environment and install the dependencies. Use Python 3.12 if you want to match the environment used to check the scores script.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r Assignment-1/requirements.txt
 ```
 
-## 1. Open Library search and SQLite
+## Task 1: Books API and SQLite
 
-Start with the offline sample. Its books and work IDs are made up for practice.
+### Objective
+
+Fetch book titles, authors, and first publication years from Open Library, save them in SQLite, and display the saved rows.
+
+### Implementation
+
+`fetch_books.py` requests up to ten results for `python programming`. It reads the results from the JSON `docs` list and joins multiple author names for display. Each row is keyed by its Open Library work ID, so seeing the same work again leaves the existing row in place. The script queries SQLite after the insert and prints the rows by title.
+
+### How to Run
+
+From the repository root with the virtual environment active:
 
 ```sh
-python books/fetch_books.py --fixture books/sample_search.json --db practice_books.db
+python "Assignment-1/books (Q-1)/fetch_books.py"
 ```
 
-Use the live service once you are ready to test the HTTP step:
+### Assumptions
+
+The script uses the Open Library work’s first publication year. It skips records without a work ID or title. If an author or year is missing, the database stores `NULL` and the terminal shows `Unknown author` or `Unknown year`.
+
+### Output
+
+The script creates `books.db` with a `books` table. The local database checked for this README held **10 books**. The results can change when Open Library returns a different set of works.
+
+## Task 2: Student Score Analysis
+
+### Objective
+
+Fetch scores over HTTP, calculate the average, and save a chart that shows how each student scored.
+
+### Implementation
+
+`student_api.py` serves five records at `GET /scores`. `analyze_scores.py` reads the response into a pandas DataFrame, calculates the mean of the `score` column, and uses Matplotlib to plot the scores. A dashed line marks the average.
+
+### How to Run
+
+From the repository root, activate the virtual environment in each terminal. In the first terminal, start the API:
 
 ```sh
-python books/fetch_books.py "python programming" --limit 10
+cd "Assignment-1/students(Q-2)"
+python -m uvicorn student_api:app --host 127.0.0.1 --port 8000
 ```
 
-The live command writes to `books.db` by default. The script prints all previously saved books in that database, including any from earlier searches.
-
-1. **`fetch_search`** sends a GET request. Requests encodes the values in `params` into the URL. The timeout limits how long the program waits for a stalled connection or read. `raise_for_status()` checks the HTTP response before `json()` converts the body to Python objects.
-2. **`extract_books`** looks inside the top-level `docs` list. For each usable result, it creates a tuple in the order the SQL expects. `author_name` is a list, so the program joins multiple names. Missing authors and years become Python `None`, which SQLite stores as `NULL`. A document without a work key or title is skipped. `first_publish_year` refers to the work's first publication.
-3. **`save_and_read`** uses the Open Library work key as the primary key. Two different works can have identical titles. `ON CONFLICT` updates the row for a work that has already been saved. The question marks bind data values separately from the SQL. The inner connection context commits the writes together or rolls them back on error. The outer context closes the connection.
-4. The final `SELECT` reads persisted records back from SQLite. The print loop adds readable labels for missing values.
-
-**Write your own version.** Start by printing the raw `docs` from the fixture. Next produce one tuple for the first book, then handle every document. Create the table and insert one tuple before using `executemany`. Run the import twice and check that the count stays at three. Change the title of a fixture book while keeping its key, then check which value SQLite displays.
-
-[Open Library Search API](https://openlibrary.org/dev/docs/api/search) · [Python sqlite3 documentation](https://docs.python.org/3/library/sqlite3.html)
-
-## 2. Student scores from a local API
-
-The sample assumes one score per record on a 0–100 scale. FastAPI serves five example records because there is no external student scores API in this exercise.
-
-With the virtual environment active, start the server in one terminal:
+Keep that terminal running. In the second terminal:
 
 ```sh
-python -m uvicorn student_api:app --app-dir students --host 127.0.0.1 --port 8000
+cd "Assignment-1/students(Q-2)"
+python analyze_scores.py
 ```
 
-From the project folder in another terminal with the same virtual environment active:
+### Assumptions
+
+The scores are synthetic. A local API supplies the data for this task, with one numeric score per student on a 0–100 scale.
+
+### Output
+
+The current five scores average **82.40/100**. Running the client saves [student_scores.png](<Assignment-1/students(Q-2)/student_scores.png>) in the current folder.
+
+## Task 3: CSV Import into SQLite
+
+### Objective
+
+Read names and emails from a CSV file, save valid rows in SQLite, and keep one record per email.
+
+### Implementation
+
+`import_users.py` uses `csv.DictReader` to read the `name` and `email` columns. It trims whitespace, lowercases emails, and reports the line number of any row it skips. SQLite enforces a unique email constraint. If a later row uses the same email, the original name stays in the database.
+
+### How to Run
+
+From the repository root with the virtual environment active:
 
 ```sh
-python students/analyze_scores.py
+python "Assignment-1/csv_import(Q-3)/import_users.py"
 ```
 
-The example scores average **82.00/100**. The command writes `student_scores.png` to the current folder. A sample chart is included in the `students` folder.
+### Assumptions
 
-- **`student_api.py`** maps an HTTP GET at `/scores` to a function that returns a list of dictionaries. FastAPI serializes the list as JSON.
-- **`fetch_scores`** checks the response status, parses JSON, and makes sure there is at least one record. It rejects blank names and scores outside the allowed range. Pandas builds a DataFrame from the validated records.
-- **`main`** calculates the mean of the score column. **`save_chart`** draws the scores as bars and the mean as a dashed line. Using integer bar positions gives each record its own bar, even when two students share a name.
+The input is a UTF-8 file named `users.csv` next to the script. Names must be present. Email validation checks basic formatting. Normalized email is the unique identifier for this exercise.
 
-**Write your own version.** Inspect the JSON at `http://127.0.0.1:8000/scores` before writing the client. Calculate the mean by hand, then with pandas. Change Kiran's score from 68 to 78, restart the server, and check that the mean increases to 84. Try an empty list and a score of 101 to see where validation fails.
+### Output
 
-## 3. CSV import into SQLite
+The script creates `users.db` with a `users` table and prints the number of new users followed by the stored rows. The local database held **four users with four distinct emails**. Rerunning the corrected CSV reported **0 new users**.
 
-```sh
-python csv_import/import_users.py
-```
+## Error Handling and Security
 
-The default input is `csv_import/users.csv`. The output database is `users.db` in the current folder. You can pass a different CSV path and use `--db` to isolate each experiment.
+- Both HTTP clients set a timeout and call `raise_for_status()` before parsing JSON.
+- Both import scripts bind values to SQL placeholders so values from the API and CSV are treated as data.
+- The books table uses a primary key to prevent duplicate work IDs. The users table uses a unique constraint on normalized email addresses.
+- The CSV importer checks required headers and skips individual rows with a blank name or invalid email format.
+- The score API runs on the loopback address `127.0.0.1` with the run command above. Generated database files are excluded by `.gitignore`.
 
-- **`read_users`** checks the headers and reads each row by column name. It trims whitespace and lowercases email addresses as a matching rule for this practice dataset. Its email pattern catches common formatting errors. It reports invalid rows and continues.
-- **`import_and_read`** creates the table and inserts valid records using SQL parameters. SQLite enforces uniqueness on the normalized email. The first name saved for an email stays in the database when a later row conflicts. The program reads the stored rows back for display.
+## Testing and Results
 
-**Write your own version.** Print the valid name–email pairs before adding any SQL. Then import the sample twice. Expect three inserts on the first run and three duplicates on the second. Try a fourth person with a name like `O'Neil`, a duplicate email in uppercase, and a row with no `@`.
+| Check | Result |
+| --- | --- |
+| Inspect the books database after a live run | The `books` table contained 10 rows. |
+| Run the scores client against the local API | It fetched five scores, printed 82.40/100, and generated the chart. |
+| Import a CSV row with a blank name and a malformed email | The importer reported the row number and skipped the row. |
+| Rerun the corrected CSV with a duplicate email | The importer reported 0 new users. The database held four distinct emails. |
 
-## Verification in this workspace
+## References
 
-The books program was checked with the offline fixture and a live Open Library search. The fixture run was repeated to verify that it kept the same three rows. The scores client fetched all five records over HTTP from the local FastAPI server and generated the chart with a mean of 82.00. The CSV importer was run twice against the provided data and checked with separate invalid and duplicate rows.
+- [Open Library Search API](https://openlibrary.org/dev/docs/api/search)
+- [Python SQLite documentation](https://docs.python.org/3/library/sqlite3.html)
+- [Python CSV documentation](https://docs.python.org/3/library/csv.html)
+- [FastAPI first steps](https://fastapi.tiangolo.com/tutorial/first-steps/)
+- [pandas Series.mean](https://pandas.pydata.org/docs/reference/api/pandas.Series.mean.html)
+- [Matplotlib savefig](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html)
