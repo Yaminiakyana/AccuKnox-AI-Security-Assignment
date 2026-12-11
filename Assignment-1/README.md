@@ -1,4 +1,4 @@
-# Python practice project
+# AccuKnox AI-Security-Assignment
 
 Three small programs for practicing HTTP, SQLite, and data analysis. Each program has a command-line entry point and separates the core steps into functions so you can try rewriting one piece at a time.
 
