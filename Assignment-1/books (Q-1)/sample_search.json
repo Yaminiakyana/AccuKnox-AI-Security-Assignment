@@ -1,0 +1,20 @@
+{
+  "docs": [
+    {
+      "key": "/works/practice-001",
+      "title": "A Field Guide to Ferns",
+      "author_name": ["Mira Shah", "Nikhil Das"],
+      "first_publish_year": 2020
+    },
+    {
+      "key": "/works/practice-002",
+      "title": "Notes from the Coast"
+    },
+    {
+      "key": "/works/practice-003",
+      "title": "An Amateur's Guide to Astronomy",
+      "author_name": ["Leah Thomas"],
+      "first_publish_year": 2018
+    }
+  ]
+}
